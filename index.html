@@ -401,6 +401,10 @@ function loadSplitImage(img, file) {
 
     img.src = folders[0] + encodeURIComponent(file);
 }
+
+     document.querySelectorAll('img[data-split-file]').forEach(img => {
+    loadSplitImage(img, img.dataset.splitFile);
+});
 function render(){
 const term=search.value.trim().toLowerCase();
 const cat=filter.value;
