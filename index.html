@@ -379,7 +379,26 @@ const grid=document.getElementById('galleryGrid');
 const search=document.getElementById('search');
 const filter=document.getElementById('filter');
 const empty=document.getElementById('empty');
+function loadSplitImage(img, file) {
+    const folders = [
+        "./Mega-Images%201/",
+        "./Mega-Images%202/"
+    ];
 
+    let attempt = 0;
+
+    img.onerror = function () {
+        attempt++;
+
+        if (attempt < folders.length) {
+            img.src = folders[attempt] + encodeURIComponent(file);
+        } else {
+            img.alt = "Image not found: " + file;
+        }
+    };
+
+    img.src = folders[0] + encodeURIComponent(file);
+}
 function render(){
 const term=search.value.trim().toLowerCase();
 const cat=filter.value;
@@ -387,13 +406,22 @@ const shown=photos.filter(p=>(cat==='all'||p.club===cat)&&(`${p.club} ${p.title}
 
 grid.innerHTML=shown.map(p=>`
 <article class="photo">
-<img loading="lazy" src="./Mega-Images/${p.file}" alt="${p.title.replaceAll('"','&quot;')}" data-full="./Mega-Images/${p.file}">
+<img
+    loading="lazy"
+    data-split-file="${p.file}"
+    alt="${p.title.replaceAll('"','&quot;')}"
+>
 <div class="photo-body">
 <small>${p.club}</small>
 <h3>${p.title}</h3>
 <p>${p.description}</p>
 </div>
-</article>`).join('');
+</article>
+`).join('');
+
+grid.querySelectorAll("[data-split-file]").forEach(img => {
+    loadSplitImage(img, img.dataset.splitFile);
+});
 
 empty.style.display=shown.length?'none':'block';
 }
@@ -405,7 +433,10 @@ render();
 grid.addEventListener('click',e=>{
 const img=e.target.closest('img');
 if(!img)return;
-document.getElementById('lightboxImg').src=img.dataset.full;
+loadSplitImage(
+    document.getElementById('lightboxImg'),
+    img.dataset.splitFile
+);
 document.getElementById('lightbox').classList.add('show');
 });
 
