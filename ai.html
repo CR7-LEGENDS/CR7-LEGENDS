@@ -1,1 +1,370 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CR7 AI - Ultimate Assistant</title>
+
+<style>
+:root{
+ --gold:#e6b94f;
+ --gold2:#f5d783;
+ --bg:#090a0c;
+ --panel:#111317;
+ --border:#292b30;
+ --text:#f4f4f4;
+ --muted:#9b9da5;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,Helvetica,sans-serif;height:100vh;
+ overflow:hidden;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{height:100vh;display:flex}
+.sidebar{
+ width:270px;background:#0d0e11;border-right:1px solid var(--border);
+ padding:20px;display:flex;flex-direction:column;gap:20px;
+}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{
+ width:42px;height:42px;border-radius:12px;
+ display:grid;place-items:center;background:linear-gradient(135deg,#f6d879,#ad7b20);
+ color:#15100a;font-size:23px;font-weight:900;
+}
+.brand h2{font-size:18px;margin:0;letter-spacing:1px}
+.brand small{display:block;color:var(--gold);font-size:10px;margin-top:4px}
+.new-chat{
+ width:100%;padding:13px;border:1px solid #9b762d;
+ border-radius:10px;background:#211b10;color:var(--gold2);
+ text-align:left;font-weight:bold;
+}
+.new-chat:hover{background:#302514}
+.side-label{
+ color:#777b84;font-size:11px;font-weight:bold;
+ letter-spacing:1.5px;margin:8px 0;
+}
+.suggestion{
+ display:block;width:100%;text-align:left;
+ background:transparent;border:0;color:#c7c8cc;
+ padding:11px 10px;border-radius:8px;font-size:13px;
+}
+.suggestion:hover{background:#1b1d22;color:white}
+.sidebar-bottom{margin-top:auto}
+.back{
+ display:block;text-decoration:none;color:#aaa;
+ padding:12px 0;font-size:13px;
+}
+.back:hover{color:var(--gold)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+ height:70px;border-bottom:1px solid var(--border);
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 25px;
+}
+.top-title{font-weight:bold;font-size:15px}
+.top-title span{color:var(--gold)}
+.status{
+ color:#a8d8ae;font-size:11px;
+ background:#142219;padding:7px 11px;border-radius:20px;
+}
+.chat{
+ flex:1;overflow-y:auto;padding:35px 18px;
+}
+.welcome{
+ max-width:720px;margin:45px auto;text-align:center;
+}
+.ai-symbol{
+ width:75px;height:75px;border-radius:23px;margin:auto auto 22px;
+ display:grid;place-items:center;
+ background:linear-gradient(135deg,#f3d47b,#a77920);
+ color:#17120a;font-size:39px;font-weight:900;
+ box-shadow:0 0 45px #d4a83b25;
+}
+.welcome h1{
+ font-size:clamp(28px,4vw,43px);margin:0 0 12px;
+ letter-spacing:-1px;
+}
+.welcome h1 span{color:var(--gold)}
+.welcome p{color:var(--muted);line-height:1.7}
+.cards{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;margin-top:30px;text-align:left;
+}
+.card{
+ padding:17px;border:1px solid var(--border);
+ background:var(--panel);border-radius:12px;
+ color:white;text-align:left;
+}
+.card:hover{border-color:#a77e32;transform:translateY(-2px)}
+.card strong{display:block;margin-bottom:7px;font-size:14px}
+.card small{color:var(--muted);line-height:1.5}
+.card .emoji{font-size:21px;margin-bottom:12px}
+.messages{max-width:850px;margin:auto;display:flex;flex-direction:column;gap:24px}
+.message{display:flex;gap:13px;align-items:flex-start}
+.avatar{
+ width:34px;height:34px;flex-shrink:0;border-radius:10px;
+ display:grid;place-items:center;font-size:13px;font-weight:bold;
+ background:#25282e;color:white;
+}
+.message.ai .avatar{background:linear-gradient(135deg,#e6c36b,#997020);color:#17120a}
+.bubble{max-width:100%;min-width:0;line-height:1.7;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user .bubble{
+ background:#1a1d23;padding:13px 16px;border-radius:13px;
+}
+.message.user{justify-content:flex-end}
+.message.user .avatar{order:2}
+.message.ai .bubble{padding:5px 0}
+.composer-area{
+ padding:10px 20px 20px;
+}
+.composer{
+ max-width:850px;margin:auto;border:1px solid #45403a;
+ background:#15171b;border-radius:16px;padding:12px;
+ box-shadow:0 8px 35px #0005;
+}
+.composer textarea{
+ width:100%;background:transparent;color:white;border:0;
+ outline:none;resize:none;min-height:45px;max-height:150px;
+ padding:8px;font-size:14px;
+}
+.composer-bottom{
+ display:flex;justify-content:space-between;align-items:center;
+ padding:4px 3px 0;
+}
+.composer-bottom small{color:#777;font-size:11px}
+.send{
+ width:39px;height:39px;border:0;border-radius:10px;
+ background:var(--gold);color:#16110a;font-size:20px;font-weight:bold;
+}
+.send:disabled{opacity:.45;cursor:not-allowed}
+.footer-note{
+ text-align:center;color:#70737b;font-size:10px;
+ margin-top:12px;
+}
+.typing{color:var(--gold);font-size:13px}
+.mobile-menu{display:none}
+@media(max-width:700px){
+ .sidebar{display:none}
+ .topbar{height:60px;padding:0 15px}
+ .chat{padding:18px 13px}
+ .welcome{margin:35px auto}
+ .cards{grid-template-columns:1fr}
+ .composer-area{padding:8px 10px 12px}
+ .mobile-menu{display:block;background:none;border:0;color:white;font-size:22px}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+ <div class="brand">
+  <div class="logo">C7</div>
+  <div>
+   <h2>CR7 AI</h2>
+   <small>ULTIMATE ASSISTANT</small>
+  </div>
+ </div>
+
+ <button class="new-chat" id="newChat">＋ &nbsp; New chat</button>
+
+ <div>
+  <div class="side-label">EXPLORE FOOTBALL</div>
+  <button class="suggestion" data-prompt="Tell me about Cristiano Ronaldo's career.">⚽ Ronaldo's career</button>
+  <button class="suggestion" data-prompt="Explain the best football formations and tactics.">📋 Football tactics</button>
+  <button class="suggestion" data-prompt="Explain the history of the UEFA Champions League.">🏆 Football history</button>
+  <button class="suggestion" data-prompt="Compare Cristiano Ronaldo and Lionel Messi using their achievements.">📊 Player comparisons</button>
+ </div>
+
+ <div>
+  <div class="side-label">GENERAL KNOWLEDGE</div>
+  <button class="suggestion" data-prompt="Explain artificial intelligence in simple words.">🧠 Technology</button>
+  <button class="suggestion" data-prompt="Teach me something interesting about science.">🔬 Science</button>
+  <button class="suggestion" data-prompt="Give me an interesting general knowledge fact.">🌍 General knowledge</button>
+ </div>
+
+ <div class="sidebar-bottom">
+  <a href="./index.html" class="back">← Back to CR7 LEGENDS</a>
+ </div>
+</aside>
+
+<main class="main">
+ <header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+   <button class="mobile-menu" id="mobileMenu">☰</button>
+   <div class="top-title">CR7 <span>AI</span> · Ultimate Assistant</div>
+  </div>
+  <div class="status">● AI connection pending</div>
+ </header>
+
+ <section class="chat" id="chat">
+  <div class="welcome" id="welcome">
+   <div class="ai-symbol">C7</div>
+   <h1>Welcome to <span>CR7 AI</span></h1>
+   <p>Your intelligent assistant for football, technology, science, education and much more.</p>
+
+   <div class="cards">
+    <button class="card" data-prompt="Tell me the complete story of Cristiano Ronaldo's football career.">
+     <div class="emoji">🐐</div>
+     <strong>Ronaldo Expert</strong>
+     <small>Explore his career, records and achievements.</small>
+    </button>
+    <button class="card" data-prompt="Teach me some advanced football tactics.">
+     <div class="emoji">⚽</div>
+     <strong>Football Intelligence</strong>
+     <small>Learn tactics, formations and football strategy.</small>
+    </button>
+    <button class="card" data-prompt="Explain how artificial intelligence works.">
+     <div class="emoji">🧠</div>
+     <strong>Learn Anything</strong>
+     <small>Explore science, technology and general knowledge.</small>
+    </button>
+    <button class="card" data-prompt="Give me five interesting football quiz questions.">
+     <div class="emoji">🏆</div>
+     <strong>Football Quiz</strong>
+     <small>Test your football knowledge.</small>
+    </button>
+   </div>
+  </div>
+  <div class="messages" id="messages"></div>
+ </section>
+
+ <section class="composer-area">
+  <form class="composer" id="chatForm">
+   <textarea id="prompt" placeholder="Ask CR7 AI anything..." rows="2"></textarea>
+   <div class="composer-bottom">
+    <small>CR7 AI · Football and general knowledge</small>
+    <button class="send" id="send" type="submit">↑</button>
+   </div>
+  </form>
+  <div class="footer-note">AI can make mistakes. Verify important information.</div>
+ </section>
+</main>
+</div>
+
+<script>
+const promptBox=document.getElementById('prompt');
+const messages=document.getElementById('messages');
+const welcome=document.getElementById('welcome');
+const sendButton=document.getElementById('send');
+
+let conversation=[];
+let busy=false;
+
+// Add a chat message safely
+function addMessage(role,text){
+ const row=document.createElement('div');
+ row.className='message '+role;
+
+ const avatar=document.createElement('div');
+ avatar.className='avatar';
+ avatar.textContent=role==='user'?'YOU':'C7';
+
+ const bubble=document.createElement('div');
+ bubble.className='bubble';
+ bubble.textContent=text;
+
+ row.append(avatar,bubble);
+ messages.appendChild(row);
+ document.getElementById('chat').scrollTop=
+  document.getElementById('chat').scrollHeight;
+
+ return bubble;
+}
+
+// New chat
+function newChat(){
+ if(busy)return;
+ conversation=[];
+ messages.innerHTML='';
+ welcome.style.display='block';
+ promptBox.value='';
+ promptBox.focus();
+}
+
+document.getElementById('newChat').addEventListener('click',newChat);
+
+// Suggested prompts
+document.querySelectorAll('[data-prompt]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  promptBox.value=button.dataset.prompt;
+  sendMessage();
+ });
+});
+
+// Auto-resize input
+promptBox.addEventListener('input',()=>{
+ promptBox.style.height='auto';
+ promptBox.style.height=Math.min(promptBox.scrollHeight,150)+'px';
+});
+
+// Chat request
+async function sendMessage(){
+ const text=promptBox.value.trim();
+ if(!text||busy)return;
+
+ welcome.style.display='none';
+ addMessage('user',text);
+ conversation.push({role:'user',content:text});
+
+ promptBox.value='';
+ promptBox.style.height='auto';
+ busy=true;
+ sendButton.disabled=true;
+
+ const typing=addMessage('ai','CR7 AI is thinking...');
+
+ try{
+  // Secure backend will be connected here.
+  const response=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({messages:conversation})
+  });
+
+  if(!response.ok)throw new Error('Backend not connected yet.');
+
+  const data=await response.json();
+  const answer=data.reply;
+
+  if(typeof answer!=='string'||!answer.trim()){
+   throw new Error('The AI returned an empty response.');
+  }
+
+  typing.textContent=answer;
+  conversation.push({role:'assistant',content:answer});
+
+ }catch(error){
+  typing.textContent=
+   'CR7 AI interface is ready, but the secure AI backend has not been connected yet. We need to set up the backend and connect an AI API before I can answer questions.';
+ }finally{
+  busy=false;
+  sendButton.disabled=false;
+  promptBox.focus();
+ }
+}
+
+document.getElementById('chatForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ sendMessage();
+});
+
+promptBox.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+
+// Mobile sidebar toggle
+document.getElementById('mobileMenu').addEventListener('click',()=>{
+ alert('Use the desktop menu to explore the current sections.');
+});
+</script>
+</body>
+</html>
