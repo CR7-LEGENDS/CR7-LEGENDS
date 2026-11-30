@@ -247,123 +247,182 @@ button{cursor:pointer}
 </main>
 </div>
 
-<script>
-const promptBox=document.getElementById('prompt');
-const messages=document.getElementById('messages');
-const welcome=document.getElementById('welcome');
-const sendButton=document.getElementById('send');
 
-let conversation=[];
-let busy=false;
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4";
 
-// Add a chat message safely
-function addMessage(role,text){
- const row=document.createElement('div');
- row.className='message '+role;
+const promptBox = document.getElementById("prompt");
+const messages = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
+const sendButton = document.getElementById("send");
 
- const avatar=document.createElement('div');
- avatar.className='avatar';
- avatar.textContent=role==='user'?'YOU':'C7';
+let conversation = [];
+let busy = false;
+let generator = null;
+let modelLoading = null;
 
- const bubble=document.createElement('div');
- bubble.className='bubble';
- bubble.textContent=text;
+function addMessage(role, text) {
+    const row = document.createElement("div");
+    row.className = "message " + role;
 
- row.append(avatar,bubble);
- messages.appendChild(row);
- document.getElementById('chat').scrollTop=
-  document.getElementById('chat').scrollHeight;
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = role === "user" ? "YOU" : "C7";
 
- return bubble;
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+
+    row.append(avatar, bubble);
+    messages.appendChild(row);
+
+    const chat = document.getElementById("chat");
+    chat.scrollTop = chat.scrollHeight;
+
+    return bubble;
 }
 
-// New chat
-function newChat(){
- if(busy)return;
- conversation=[];
- messages.innerHTML='';
- welcome.style.display='block';
- promptBox.value='';
- promptBox.focus();
+async function getAI() {
+    if (generator) return generator;
+
+    if (!modelLoading) {
+        modelLoading = (async () => {
+            const model = "onnx-community/Qwen2.5-0.5B-Instruct";
+
+            if (navigator.gpu) {
+                try {
+                    return await pipeline("text-generation", model, {
+                        dtype: "q4",
+                        device: "webgpu"
+                    });
+                } catch (error) {
+                    console.warn("WebGPU unavailable. Trying CPU.", error);
+                }
+            }
+
+            return await pipeline("text-generation", model, {
+                dtype: "q4"
+            });
+        })();
+    }
+
+    try {
+        generator = await modelLoading;
+        return generator;
+    } catch (error) {
+        modelLoading = null;
+        throw error;
+    }
 }
 
-document.getElementById('newChat').addEventListener('click',newChat);
-
-// Suggested prompts
-document.querySelectorAll('[data-prompt]').forEach(button=>{
- button.addEventListener('click',()=>{
-  promptBox.value=button.dataset.prompt;
-  sendMessage();
- });
-});
-
-// Auto-resize input
-promptBox.addEventListener('input',()=>{
- promptBox.style.height='auto';
- promptBox.style.height=Math.min(promptBox.scrollHeight,150)+'px';
-});
-
-// Chat request
-async function sendMessage(){
- const text=promptBox.value.trim();
- if(!text||busy)return;
-
- welcome.style.display='none';
- addMessage('user',text);
- conversation.push({role:'user',content:text});
-
- promptBox.value='';
- promptBox.style.height='auto';
- busy=true;
- sendButton.disabled=true;
-
- const typing=addMessage('ai','CR7 AI is thinking...');
-
- try{
-  // Secure backend will be connected here.
-  const response=await fetch('/api/chat',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({messages:conversation})
-  });
-
-  if(!response.ok)throw new Error('Backend not connected yet.');
-
-  const data=await response.json();
-  const answer=data.reply;
-
-  if(typeof answer!=='string'||!answer.trim()){
-   throw new Error('The AI returned an empty response.');
-  }
-
-  typing.textContent=answer;
-  conversation.push({role:'assistant',content:answer});
-
- }catch(error){
-  typing.textContent=
-   'CR7 AI interface is ready, but the secure AI backend has not been connected yet. We need to set up the backend and connect an AI API before I can answer questions.';
- }finally{
-  busy=false;
-  sendButton.disabled=false;
-  promptBox.focus();
- }
+function newChat() {
+    conversation = [];
+    messages.innerHTML = "";
+    welcome.style.display = "block";
+    promptBox.value = "";
+    promptBox.focus();
 }
 
-document.getElementById('chatForm').addEventListener('submit',e=>{
- e.preventDefault();
- sendMessage();
+document.getElementById("newChat").addEventListener("click", newChat);
+
+document.querySelectorAll("[data-prompt]").forEach(button => {
+    button.addEventListener("click", () => {
+        promptBox.value = button.dataset.prompt;
+        sendMessage();
+    });
 });
 
-promptBox.addEventListener('keydown',e=>{
- if(e.key==='Enter'&&!e.shiftKey){
-  e.preventDefault();
-  sendMessage();
- }
+promptBox.addEventListener("input", () => {
+    promptBox.style.height = "auto";
+    promptBox.style.height =
+        Math.min(promptBox.scrollHeight, 150) + "px";
 });
 
-// Mobile sidebar toggle
-document.getElementById('mobileMenu').addEventListener('click',()=>{
- alert('Use the desktop menu to explore the current sections.');
+async function sendMessage() {
+    const text = promptBox.value.trim();
+
+    if (!text || busy) return;
+
+    welcome.style.display = "none";
+    addMessage("user", text);
+    conversation.push({ role: "user", content: text });
+
+    promptBox.value = "";
+    promptBox.style.height = "auto";
+
+    busy = true;
+    sendButton.disabled = true;
+
+    const typing = addMessage("ai", "Loading CR7 AI model...");
+
+    try {
+        const ai = await getAI();
+
+        typing.textContent = "CR7 AI is thinking...";
+
+        const systemMessage = {
+            role: "system",
+            content:
+                "You are CR7 AI, a friendly and helpful assistant. " +
+                "You are especially knowledgeable about Cristiano Ronaldo, " +
+                "football, Real Madrid, football history and statistics. " +
+                "You can also answer general knowledge questions. " +
+                "Be accurate, clear and age-appropriate. " +
+                "Do not invent facts. If you are unsure, say so."
+        };
+
+        const recentMessages = conversation.slice(-10);
+
+        const result = await ai(
+            [systemMessage, ...recentMessages],
+            {
+                max_new_tokens: 180,
+                temperature: 0.7,
+                do_sample: true
+            }
+        );
+
+        const generated = result[0].generated_text;
+        const answer = Array.isArray(generated)
+            ? generated[generated.length - 1].content
+            : generated;
+
+        if (!answer || !answer.trim()) {
+            throw new Error("The model returned an empty answer.");
+        }
+
+        typing.textContent = answer;
+        conversation.push({
+            role: "assistant",
+            content: answer
+        });
+
+    } catch (error) {
+        console.error(error);
+        typing.textContent =
+            "Sorry! CR7 AI could not start. Please check your internet connection, refresh the page and try again. Details: " +
+            error.message;
+    } finally {
+        busy = false;
+        sendButton.disabled = false;
+        promptBox.focus();
+    }
+}
+
+document.getElementById("chatForm").addEventListener("submit", event => {
+    event.preventDefault();
+    sendMessage();
+});
+
+promptBox.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+    }
+});
+
+document.getElementById("mobileMenu").addEventListener("click", () => {
+    alert("Use the desktop menu to explore the current sections.");
 });
 </script>
 </body>
